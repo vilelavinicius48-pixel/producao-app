@@ -12,6 +12,7 @@ const NAV_ITEMS: { href: string; label: string; perfis: Perfil[] }[] = [
   { href: "/ordens", label: "Ordens de produção", perfis: ["gestor"] },
   { href: "/qualidade", label: "Qualidade", perfis: ["gestor", "qualidade"] },
   { href: "/inspecao-linha", label: "Inspeção de Linha", perfis: ["gestor", "qualidade"] },
+  { href: "/retrabalho", label: "Retrabalho", perfis: ["gestor"] },
   { href: "/historico", label: "Histórico", perfis: ["gestor", "qualidade"] },
   { href: "/relatorios/diario", label: "Relatório diário", perfis: ["gestor"] },
   { href: "/cadastros/pecas", label: "Peças", perfis: ["gestor"] },

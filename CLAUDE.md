@@ -103,7 +103,7 @@ supabase/migrations/                0001 a 0020 (sequenciais). Aplicadas manualm
 9. **Relatório diário** (`/relatorios/diario`) — planejado x realizado x parado, por máquina
 10. **PCP** (`/pcp/*`, só gestor) — carteira de pedidos importada da planilha do sistema, geração de OP a partir do pedido, preparação (material/ferramenta/dispositivo/programa), fila por máquina, pendências e estoque de peças prontas
 11. **Material do PCP** (`/pcp/necessidade`, `/pcp/compras`, `/cadastros/materiais`) — catálogo de materiais (barra ou chapa), estoque de material em metros/folhas, necessidade de material (o que falta comprar) e pedidos de compra com previsão de chegada; o status "Material" da OP é calculado sozinho
-12. **Pós-máquina** (`/cadastros/pecas/[id]` aba roteiro/medição, `/ordens/[numero]/ficha`, `/op/[numero]`) — depois que a peça sai da máquina, segue sozinha um roteiro de etapas até virar peça pronta. Ver seção 11 (Próximos passos) pro que falta
+12. **Pós-máquina** (`/cadastros/pecas/[id]` aba roteiro/medição, `/ordens/[numero]/ficha`, `/op/[numero]`) — depois que a peça sai da máquina, segue sozinha um roteiro de etapas até virar peça pronta. **Retrabalho** (`/retrabalho`, só gestor) — decide o que fazer com cada sublote em `aguardando_decisao`: reenviar pra uma etapa do roteiro, descartar, aceitar como está (entra no estoque) ou juntar com outro sublote de retrabalho da mesma peça. Ver seção 11 (Próximos passos) pro que falta
 13. **Inspeção de Linha** (`/inspecao-linha/*`) — checklist rápido do perfil qualidade sobre a máquina/OP em produção
 
 ## 5. Perfis de acesso
@@ -186,7 +186,7 @@ saquinhos com etiqueta de papel, não em caixa, daí o nome)
  ├── quantidade (atual, cai com refugo pelo caminho) + quantidade_original
  ├── operador (FK), horário — é como o sublote é identificado na prática (igual a etiqueta escrita à mão)
  ├── roteiro_atual (FK peca_roteiro_etapas, null = sem próxima etapa)
- ├── status: aguardando_etapa | em_etapa | aguardando_decisao | concluida | mesclada | transferida
+ ├── status: aguardando_etapa | em_etapa | aguardando_decisao | concluida | mesclada | transferida | descartada
  └── qualidade_status: em_processo (branca) | aprovado (verde) | reprovado (rosa) | retrabalho (amarela)
 
 sublote_etapas (histórico: cada passagem de um sublote por uma etapa)
@@ -287,6 +287,8 @@ inspecoes_linha (checklist rápido do inspetor de linha sobre a máquina/OP em p
 | 45 | Gestor também enxerga e pode usar a Inspeção de Linha (além do apontamento normal), pra acompanhar como o inspetor de linha está usando |
 | 46 | Exclusão de um registro de Inspeção de Linha (no histórico `/inspecao-linha`) é só gestor |
 | 47 | Tempo padrão de uma peça pode variar por máquina (achado importando a base de tempos do setor de qualidade — a mesma peça roda em tempos diferentes em máquinas diferentes). O tempo específico peça+máquina (cadastrado no vínculo de compatibilidade) tem prioridade; o tempo "geral" da peça só é usado quando não há um tempo específico pra aquela máquina |
+| 48 | `/retrabalho` (só gestor): cada sublote `aguardando_decisao` tem 4 opções — **reenviar pra uma etapa do roteiro** (qualquer uma, não precisa ser a seguinte; se for do tipo inspeção, já entra "em andamento" igual ao fluxo normal), **descartar** (vira `descartada`, nunca entra no estoque), **aceitar como está** (vira `concluida` e dá entrada no estoque, igual o fim normal do roteiro) ou **juntar com outro sublote** da mesma peça que também esteja `aguardando_decisao` (soma a quantidade no destino, a origem vira `mesclada`) |
+| 49 | Baixa automática de estoque de peças prontas (na conclusão da OP, no faturamento etc.) foi avaliada e **decidida que não vai ser feita por enquanto** — continua só lançamento manual na tela de Estoque |
 
 ## 8. Fases de desenvolvimento (histórico)
 
@@ -346,17 +348,17 @@ depois — nunca deixar dado de teste no banco real.
 
 ## 12. Próximos passos (conhecido, ainda não feito)
 
-- **Pós-máquina**: juntar sublotes, quadro "onde está cada lote", fila por etapa (tela de PC/tablet
-  fixa no chão de fábrica), tratamento externo (registro de envio/retorno + lista de atrasados), e
-  uma tela pro gestor decidir o que fazer com sublotes `aguardando_decisao` (retrabalho) — hoje eles
-  só ficam ali parados, sem nenhuma ação disponível
+- **Pós-máquina**: quadro "onde está cada lote", fila por etapa (tela de PC/tablet fixa no chão de
+  fábrica), tratamento externo (registro de envio/retorno + lista de atrasados). O "juntar sublotes"
+  e a decisão sobre retrabalho já estão prontos (`/retrabalho`, regra 48) — falta só um jeito de
+  juntar sublotes que NÃO estejam em `aguardando_decisao` (ex.: dois sublotes normais da mesma peça
+  no mesmo ponto do roteiro), se um dia for preciso
 - **Inspeção de Linha**: dashboard com visão geral de pendências por máquina (hoje só dá pra ver se
   está "pendente"/"em dia" abrindo a tela de cada máquina uma de cada vez, pelo Painel)
 - **~300 peças importadas** de uma planilha do setor de qualidade (migração/import de 2026-11-26)
   estão com `codigo` = nome da peça (provisório, decisão do usuário) — precisam ser revisadas e
   trocadas pelo código de produção real, uma por uma, em Cadastros → Peças
-- **Baixa automática de estoque** de peças prontas na conclusão da OP ou no faturamento ainda não
-  existe (hoje só entra estoque pelo fim do roteiro pós-máquina, e sai por lançamento manual)
+- **Baixa automática de estoque**: decidida que não vai ser feita (regra 49) — não é mais pendência
 - Ver também a lista de bugs conhecidos na seção 11
 
 ## 13. Registro de mudanças
@@ -379,3 +381,4 @@ depois — nunca deixar dado de teste no banco real.
 | 2026-11-26 | Tempo padrão por peça+máquina (migração 0020): `pecas_maquinas` ganhou `tempo_padrao_segundos`, com prioridade sobre o tempo geral da peça ao calcular o tempo estimado da OP. Tela de cadastro de peça ganhou o campo por máquina. Regra 47. Importados 300 cadastros novos de peça (+ 4 completados) a partir de uma planilha do setor de qualidade (`Base_pecas_tempo_cotas.xlsx`, não versionada): 2004 cotas de plano de medição e 531 vínculos peça+máquina (522 com tempo). Código de cada peça nova = nome da planilha (o usuário ainda vai revisar e trocar pelo código de produção real, peça por peça) — 5 nomes de máquina da planilha não bateram com nenhuma das 12 cadastradas e ficaram de fora a pedido do usuário |
 | 2026-11-26 | Reorganizado o documento (sem mudança de regra): adicionadas as seções de Estrutura de pastas, Perfis de acesso, Como rodar localmente, Deploy e Próximos passos, pensadas pra quem for continuar o projeto sem o contexto das conversas anteriores |
 | 2026-12-01 | Corrigido bug achado no uso real: Programação (carga por máquina), Pendências (peça "falta tempo"), detalhe da OP (eficiência/tempo restante) e Relatório diário (tempo padrão ganho) ainda só olhavam o tempo geral da peça, nunca o tempo específico por máquina da migração 0020 — todos corrigidos pra usar o tempo da máquina certa quando existir |
+| 2026-12-01 | `/retrabalho` (migração 0021, aguardando o usuário rodar): tela nova pro gestor decidir sublotes `aguardando_decisao` — reenviar pra etapa, descartar, aceitar como está, ou juntar com outro sublote de retrabalho da mesma peça. Regras 48–49; decidido que baixa automática de estoque não vai ser feita por enquanto |

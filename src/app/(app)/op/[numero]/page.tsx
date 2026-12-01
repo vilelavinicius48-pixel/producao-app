@@ -12,6 +12,7 @@ const SUBLOTE_STATUS_LABEL: Record<string, string> = {
   concluida: "Concluída",
   mesclada: "Mesclado em outro sublote",
   transferida: "Virou OP de 2ª operação",
+  descartada: "Descartado (retrabalho)",
 };
 
 const QUALIDADE_CLASS: Record<string, string> = {
@@ -122,7 +123,11 @@ export default async function OPCelularPage({ params }: { params: Promise<{ nume
               <p className="mt-1 text-2xl font-bold text-slate-900">{formatQtdPecas(Number(s.quantidade))} pç</p>
               <p className="mt-1 text-sm text-slate-700">
                 {SUBLOTE_STATUS_LABEL[s.status] ?? s.status}
-                {s.status !== "concluida" && s.status !== "mesclada" && s.status !== "transferida" && roteiroAtual?.etapa && (
+                {s.status !== "concluida" &&
+                  s.status !== "mesclada" &&
+                  s.status !== "transferida" &&
+                  s.status !== "descartada" &&
+                  roteiroAtual?.etapa && (
                   <> · etapa: {roteiroAtual.etapa.nome}</>
                 )}
               </p>

@@ -90,7 +90,8 @@ export type StatusSublote =
   | "aguardando_decisao"
   | "concluida"
   | "mesclada"
-  | "transferida";
+  | "transferida"
+  | "descartada";
 export type QualidadeStatusSublote = "em_processo" | "aprovado" | "reprovado" | "retrabalho";
 
 export type Sublote = {
@@ -866,6 +867,22 @@ export type Database = {
           p_quantidade_retrabalho: number;
           p_observacao: string | null;
         };
+        Returns: void;
+      };
+      reenviar_sublote_retrabalho: {
+        Args: { p_sublote_id: string; p_peca_roteiro_etapa_id: string };
+        Returns: void;
+      };
+      descartar_sublote_retrabalho: {
+        Args: { p_sublote_id: string };
+        Returns: void;
+      };
+      aceitar_sublote_retrabalho: {
+        Args: { p_sublote_id: string; p_gestor_id: string };
+        Returns: void;
+      };
+      juntar_sublotes_retrabalho: {
+        Args: { p_sublote_origem_id: string; p_sublote_destino_id: string };
         Returns: void;
       };
     };
