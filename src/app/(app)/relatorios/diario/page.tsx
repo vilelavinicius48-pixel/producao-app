@@ -50,7 +50,7 @@ export default async function RelatorioDiarioPage({
       supabase
         .from("apontamentos")
         .select(
-          "timestamp_start, timestamp_stop, quantidade_produzida, operador_id, operadores(nome), ordens_producao(maquina_id, pecas(tempo_padrao_segundos)), inspecoes_qualidade(quantidade_aprovada, quantidade_reprovada, quantidade_retrabalho)"
+          "timestamp_start, timestamp_stop, quantidade_produzida, operador_id, operadores(nome), ordens_producao(maquina_id, pecas(tempo_padrao_segundos, pecas_maquinas(maquina_id, tempo_padrao_segundos))), inspecoes_qualidade(quantidade_aprovada, quantidade_reprovada, quantidade_retrabalho)"
         )
         .not("timestamp_stop", "is", null)
         .gte("timestamp_stop", inicioDia.toISOString())
@@ -90,11 +90,18 @@ export default async function RelatorioDiarioPage({
   for (const a of apontamentosFiltrados) {
     const op = a.ordens_producao as unknown as {
       maquina_id: string;
-      pecas: { tempo_padrao_segundos: number | null };
+      pecas: {
+        tempo_padrao_segundos: number | null;
+        pecas_maquinas: { maquina_id: string; tempo_padrao_segundos: number | null }[];
+      };
     } | null;
     if (!op) continue;
     const segundos = (new Date(a.timestamp_stop!).getTime() - new Date(a.timestamp_start).getTime()) / 1000;
-    const padraoGanho = (op.pecas.tempo_padrao_segundos ?? 0) * (a.quantidade_produzida ?? 0);
+    // Tempo específico da peça nessa máquina tem prioridade sobre o tempo padrão geral (regra 47).
+    const tempoPadraoEfetivo =
+      op.pecas.pecas_maquinas.find((pm) => pm.maquina_id === op.maquina_id)?.tempo_padrao_segundos ??
+      op.pecas.tempo_padrao_segundos;
+    const padraoGanho = (tempoPadraoEfetivo ?? 0) * (a.quantidade_produzida ?? 0);
     const inspecao = a.inspecoes_qualidade as unknown as {
       quantidade_aprovada: number;
       quantidade_reprovada: number;

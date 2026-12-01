@@ -22,7 +22,7 @@ export default async function OPDetalhePage({
 
   const { data: op } = await supabase
     .from("ordens_producao")
-    .select("*, pecas(*), maquinas(*), materiais(*)")
+    .select("*, pecas(*, pecas_maquinas(maquina_id, tempo_padrao_segundos)), maquinas(*), materiais(*)")
     .eq("numero", Number(numero))
     .single();
 
@@ -33,7 +33,12 @@ export default async function OPDetalhePage({
     codigo: string;
     descricao: string;
     tempo_padrao_segundos: number | null;
+    pecas_maquinas: { maquina_id: string; tempo_padrao_segundos: number | null }[];
   };
+  // Tempo específico dessa peça nessa máquina tem prioridade sobre o tempo padrão geral (regra 47).
+  const tempoPadraoEfetivo =
+    peca.pecas_maquinas.find((pm) => pm.maquina_id === op.maquina_id)?.tempo_padrao_segundos ??
+    peca.tempo_padrao_segundos;
   const maquina = op.maquinas as unknown as { codigo: string; nome: string };
   const materialBarra = op.materiais as unknown as Parameters<typeof materialLabel>[0] | null;
   const materialInfo = materialBarra
@@ -95,11 +100,11 @@ export default async function OPDetalhePage({
   }, 0);
   const saldo = op.quantidade_planejada - produzidaTotal;
   const eficienciaGlobal =
-    tempoRodadoTotalSegundos > 0 && peca.tempo_padrao_segundos !== null
-      ? (peca.tempo_padrao_segundos * produzidaTotal) / tempoRodadoTotalSegundos
+    tempoRodadoTotalSegundos > 0 && tempoPadraoEfetivo !== null
+      ? (tempoPadraoEfetivo * produzidaTotal) / tempoRodadoTotalSegundos
       : null;
   const tempoRestanteSegundos =
-    peca.tempo_padrao_segundos === null ? null : saldo > 0 ? saldo * peca.tempo_padrao_segundos : 0;
+    tempoPadraoEfetivo === null ? null : saldo > 0 ? saldo * tempoPadraoEfetivo : 0;
 
   return (
     <div>
@@ -239,8 +244,8 @@ export default async function OPDetalhePage({
                   ? (new Date(a.timestamp_stop).getTime() - new Date(a.timestamp_start).getTime()) / 1000
                   : null;
                 const esperado =
-                  duracaoSegundos !== null && peca.tempo_padrao_segundos
-                    ? Math.round(duracaoSegundos / peca.tempo_padrao_segundos)
+                  duracaoSegundos !== null && tempoPadraoEfetivo
+                    ? Math.round(duracaoSegundos / tempoPadraoEfetivo)
                     : null;
                 return (
                   <tr key={a.id}>

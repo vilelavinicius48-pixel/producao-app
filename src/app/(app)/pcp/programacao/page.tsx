@@ -16,7 +16,7 @@ export default async function ProgramacaoPage() {
     supabase
       .from("ordens_producao")
       .select(
-        "id, numero, status, maquina_id, sequencia, quantidade_planejada, created_at, material_status, ferramenta_status, dispositivo_status, programa_status, previsao_material, pecas(codigo, descricao, tempo_padrao_segundos), pedido_itens(cliente, data_entrega, numero_pedido)"
+        "id, numero, status, maquina_id, sequencia, quantidade_planejada, created_at, material_status, ferramenta_status, dispositivo_status, programa_status, previsao_material, pecas(codigo, descricao, tempo_padrao_segundos, pecas_maquinas(maquina_id, tempo_padrao_segundos)), pedido_itens(cliente, data_entrega, numero_pedido)"
       )
       .in("status", ["planejada", "aberta", ...ATIVOS])
       .order("sequencia", { ascending: true, nullsFirst: false })
@@ -61,7 +61,10 @@ export default async function ProgramacaoPage() {
           let semTempo = 0;
           for (const o of daMaquina) {
             const saldo = Math.max(Number(o.quantidade_planejada) - (produzido.get(o.id) ?? 0), 0);
-            if (o.pecas?.tempo_padrao_segundos) carga += saldo * o.pecas.tempo_padrao_segundos;
+            const tempoMaquina = o.pecas?.pecas_maquinas?.find((pm) => pm.maquina_id === o.maquina_id)
+              ?.tempo_padrao_segundos;
+            const tempo = tempoMaquina ?? o.pecas?.tempo_padrao_segundos;
+            if (tempo) carga += saldo * tempo;
             else semTempo++;
           }
 

@@ -40,13 +40,18 @@ export default async function PendenciasPage() {
       ? await supabase
           .from("pecas")
           .select(
-            "id, codigo, descricao, tempo_padrao_segundos, pecas_maquinas(maquina_id), peca_roteiro_etapas(id), peca_plano_medicao_cotas(id)"
+            "id, codigo, descricao, tempo_padrao_segundos, pecas_maquinas(maquina_id, tempo_padrao_segundos), peca_roteiro_etapas(id), peca_plano_medicao_cotas(id)"
           )
           .in("id", pecaIds.slice(0, 500))
       : { data: [] };
+  // Tempo "falta" só se não tiver nem o geral, nem um específico em alguma máquina compatível.
+  const temTempo = (p: {
+    tempo_padrao_segundos: number | null;
+    pecas_maquinas: { tempo_padrao_segundos: number | null }[];
+  }) => p.tempo_padrao_segundos !== null || p.pecas_maquinas.some((pm) => pm.tempo_padrao_segundos !== null);
   const pecasPendentes = (pecas ?? []).filter(
     (p) =>
-      p.tempo_padrao_segundos === null ||
+      !temTempo(p) ||
       (p.pecas_maquinas as unknown[]).length === 0 ||
       (p.peca_roteiro_etapas as unknown[]).length === 0 ||
       (p.peca_plano_medicao_cotas as unknown[]).length === 0
@@ -151,7 +156,7 @@ export default async function PendenciasPage() {
                 <span className="block text-xs text-amber-700">
                   falta{" "}
                   {[
-                    p.tempo_padrao_segundos === null && "tempo",
+                    !temTempo(p) && "tempo",
                     (p.pecas_maquinas as unknown[]).length === 0 && "máquina",
                     (p.peca_roteiro_etapas as unknown[]).length === 0 && "roteiro",
                     (p.peca_plano_medicao_cotas as unknown[]).length === 0 && "plano de medição",

@@ -23,7 +23,14 @@ export type OPQuadro = {
   dispositivo_status: StatusPreparo;
   programa_status: StatusPreparo;
   previsao_material: string | null;
-  pecas: { codigo: string; descricao: string; tempo_padrao_segundos: number | null } | null;
+  pecas:
+    | {
+        codigo: string;
+        descricao: string;
+        tempo_padrao_segundos: number | null;
+        pecas_maquinas?: { maquina_id: string; tempo_padrao_segundos: number | null }[];
+      }
+    | null;
   pedido_itens: { cliente: string; data_entrega: string; numero_pedido: string } | null;
 };
 
