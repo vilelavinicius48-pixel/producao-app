@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatSegundos } from "@/lib/tempo";
 import { EficienciaChart } from "@/components/EficienciaChart";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 function hojeISO() {
   const now = new Date();
@@ -168,33 +169,21 @@ export default async function RelatorioDiarioPage({
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">Máquina</label>
-          <select
+          <SearchableSelect
             name="maquina_id"
             defaultValue={maquinaFiltro ?? ""}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          >
-            <option value="">Todas</option>
-            {maquinas?.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.codigo} — {m.nome}
-              </option>
-            ))}
-          </select>
+            placeholder="Todas"
+            options={(maquinas ?? []).map((m) => ({ id: m.id, label: `${m.codigo} — ${m.nome}` }))}
+          />
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">Operador</label>
-          <select
+          <SearchableSelect
             name="operador_id"
             defaultValue={operadorFiltro ?? ""}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          >
-            <option value="">Todos</option>
-            {operadores?.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.nome}
-              </option>
-            ))}
-          </select>
+            placeholder="Todos"
+            options={(operadores ?? []).map((o) => ({ id: o.id, label: o.nome }))}
+          />
         </div>
         <button
           type="submit"

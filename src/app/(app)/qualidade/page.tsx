@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireQualidade } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatQtdPecas } from "@/lib/pcp/carteira";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 type Filtros = {
   maquina?: string;
@@ -121,18 +122,12 @@ export default async function QualidadePage({
       <form className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">Máquina</label>
-          <select
+          <SearchableSelect
             name="maquina"
             defaultValue={filtros.maquina ?? ""}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          >
-            <option value="">Todas</option>
-            {(maquinas ?? []).map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nome}
-              </option>
-            ))}
-          </select>
+            placeholder="Todas"
+            options={(maquinas ?? []).map((m) => ({ id: m.id, label: m.nome }))}
+          />
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">Peça</label>

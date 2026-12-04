@@ -60,7 +60,8 @@ src/
 │       │                           histórico (inspecao-linha/page.tsx)
 │       ├── historico/              histórico consolidado (apontamentos, paradas, inspeções)
 │       └── relatorios/diario/      planejado x realizado x parado, com gráfico de eficiência
-├── components/                     Cronometro, EficienciaChart, MaterialCombobox, TimeInput
+├── components/                     Cronometro, EficienciaChart, MaterialCombobox, SearchableSelect,
+│                                    TimeInput
 ├── lib/
 │   ├── auth.ts                     getOperadorAtual (cacheado) + requireGestor/requireOperador/
 │   │                               requireQualidade (redirecionam se o perfil não bate)
@@ -289,6 +290,7 @@ inspecoes_linha (checklist rápido do inspetor de linha sobre a máquina/OP em p
 | 47 | Tempo padrão de uma peça pode variar por máquina (achado importando a base de tempos do setor de qualidade — a mesma peça roda em tempos diferentes em máquinas diferentes). O tempo específico peça+máquina (cadastrado no vínculo de compatibilidade) tem prioridade; o tempo "geral" da peça só é usado quando não há um tempo específico pra aquela máquina |
 | 48 | `/retrabalho` (só gestor): cada sublote `aguardando_decisao` tem 4 opções — **reenviar pra uma etapa do roteiro** (qualquer uma, não precisa ser a seguinte; se for do tipo inspeção, já entra "em andamento" igual ao fluxo normal), **descartar** (vira `descartada`, nunca entra no estoque), **aceitar como está** (vira `concluida` e dá entrada no estoque, igual o fim normal do roteiro) ou **juntar com outro sublote** da mesma peça que também esteja `aguardando_decisao` (soma a quantidade no destino, a origem vira `mesclada`) |
 | 49 | Baixa automática de estoque de peças prontas (na conclusão da OP, no faturamento etc.) foi avaliada e **decidida que não vai ser feita por enquanto** — continua só lançamento manual na tela de Estoque |
+| 50 | Todo campo de seleção que lista peça, operador, motivo, etapa, tratamento, máquina ou cliente usa um combobox com busca (`components/SearchableSelect.tsx`, mesmo padrão do `MaterialCombobox` já usado pra material) — o usuário digita parte do nome/código e a lista filtra, em vez de ter que rolar pra achar. `<select>` nativo só continua sendo usado pra enums curtos e fixos (status, tipo, perfil, formato) |
 
 ## 8. Fases de desenvolvimento (histórico)
 
@@ -382,3 +384,4 @@ depois — nunca deixar dado de teste no banco real.
 | 2026-11-26 | Reorganizado o documento (sem mudança de regra): adicionadas as seções de Estrutura de pastas, Perfis de acesso, Como rodar localmente, Deploy e Próximos passos, pensadas pra quem for continuar o projeto sem o contexto das conversas anteriores |
 | 2026-12-01 | Corrigido bug achado no uso real: Programação (carga por máquina), Pendências (peça "falta tempo"), detalhe da OP (eficiência/tempo restante) e Relatório diário (tempo padrão ganho) ainda só olhavam o tempo geral da peça, nunca o tempo específico por máquina da migração 0020 — todos corrigidos pra usar o tempo da máquina certa quando existir |
 | 2026-12-01 | `/retrabalho` (migração 0021, aguardando o usuário rodar): tela nova pro gestor decidir sublotes `aguardando_decisao` — reenviar pra etapa, descartar, aceitar como está, ou juntar com outro sublote de retrabalho da mesma peça. Regras 48–49; decidido que baixa automática de estoque não vai ser feita por enquanto |
+| 2026-12-04 | Todo select de peça/operador/motivo/etapa/tratamento/máquina/cliente no app virou busca (`components/SearchableSelect.tsx`), pedido pelo usuário pra não precisar rolar listas longas (ex.: as ~300 peças) pra achar o que precisa. Aplicado em Apontamento, celular (`/op/[numero]`), Inspeção de Linha, Roteiro/Plano de medição da peça, `/ordens/nova`, trocar máquina da OP, filtros de Qualidade/Relatório diário/Carteira e `/retrabalho`. De quebra, corrigido um bug real que isso expôs: o campo oculto desses combobox não bloqueava envio de formulário vazio mesmo marcado como obrigatório (`required` não funciona em `type="hidden"`) — corrigido também no `MaterialCombobox` já existente. Regra 50 |

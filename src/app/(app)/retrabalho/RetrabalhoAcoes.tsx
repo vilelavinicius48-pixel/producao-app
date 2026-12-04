@@ -7,6 +7,7 @@ import {
   aceitarSubloteRetrabalho,
   juntarSublotesRetrabalho,
 } from "./actions";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 type View = "botoes" | "reenviar" | "juntar";
 
@@ -27,18 +28,12 @@ export function RetrabalhoAcoes({
         <input type="hidden" name="sublote_id" value={subloteId} />
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">Reenviar pra etapa</label>
-          <select
+          <SearchableSelect
             name="peca_roteiro_etapa_id"
             required
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          >
-            <option value="">Selecione...</option>
-            {roteiro.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.ordem}. {r.etapaNome}
-              </option>
-            ))}
-          </select>
+            placeholder="Selecione..."
+            options={roteiro.map((r) => ({ id: r.id, label: `${r.ordem}. ${r.etapaNome}` }))}
+          />
         </div>
         <button
           type="button"
@@ -65,18 +60,12 @@ export function RetrabalhoAcoes({
           <label className="mb-1 block text-xs font-medium text-slate-600">
             Juntar com (soma a quantidade e fecha este)
           </label>
-          <select
+          <SearchableSelect
             name="sublote_destino_id"
             required
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          >
-            <option value="">Selecione...</option>
-            {outrosSublotes.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            placeholder="Selecione..."
+            options={outrosSublotes.map((o) => ({ id: o.id, label: o.label }))}
+          />
         </div>
         <button
           type="button"

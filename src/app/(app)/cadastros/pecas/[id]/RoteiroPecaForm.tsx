@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { adicionarRoteiroEtapa, copiarRoteiro, moverRoteiroEtapa, removerRoteiroEtapa } from "../pos-maquina-actions";
 import { TIPO_ETAPA_CLASS, TIPO_ETAPA_LABEL } from "@/lib/roteiro";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import type { TipoEtapa } from "@/types/database";
 
 type ItemRoteiro = {
@@ -105,45 +106,35 @@ export function RoteiroPecaForm({
         <input type="hidden" name="peca_id" value={pecaId} />
         <label className="text-sm">
           <span className="mb-1 block font-medium text-slate-700">Adicionar etapa</span>
-          <select
+          <SearchableSelect
             name="etapa_id"
             required
             value={etapaId}
-            onChange={(e) => setEtapaId(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="">Selecione...</option>
-            {etapas.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nome} ({TIPO_ETAPA_LABEL[e.tipo]})
-              </option>
-            ))}
-          </select>
+            onChange={setEtapaId}
+            placeholder="Selecione..."
+            options={etapas.map((e) => ({ id: e.id, label: `${e.nome} (${TIPO_ETAPA_LABEL[e.tipo]})` }))}
+          />
         </label>
         {etapaSelecionada?.tipo === "maquina" && (
           <label className="text-sm">
             <span className="mb-1 block font-medium text-slate-700">Máquina</span>
-            <select name="maquina_id" required className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              <option value="">Selecione...</option>
-              {maquinas.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nome}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              name="maquina_id"
+              required
+              placeholder="Selecione..."
+              options={maquinas.map((m) => ({ id: m.id, label: m.nome }))}
+            />
           </label>
         )}
         {etapaSelecionada?.tipo === "externo" && (
           <label className="text-sm">
             <span className="mb-1 block font-medium text-slate-700">Tratamento</span>
-            <select name="tratamento_id" required className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              <option value="">Selecione...</option>
-              {tratamentos.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nome}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              name="tratamento_id"
+              required
+              placeholder="Selecione..."
+              options={tratamentos.map((t) => ({ id: t.id, label: t.nome }))}
+            />
           </label>
         )}
         <button type="submit" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
@@ -156,14 +147,12 @@ export function RoteiroPecaForm({
           <input type="hidden" name="peca_id" value={pecaId} />
           <label className="text-sm">
             <span className="mb-1 block font-medium text-slate-700">Copiar roteiro de</span>
-            <select name="origem_peca_id" required className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              <option value="">Selecione a peça...</option>
-              {outrasPecas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.codigo} — {p.descricao}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              name="origem_peca_id"
+              required
+              placeholder="Digite o código ou a descrição…"
+              options={outrasPecas.map((p) => ({ id: p.id, label: `${p.codigo} — ${p.descricao}` }))}
+            />
           </label>
           <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Copiar (substitui o roteiro atual)

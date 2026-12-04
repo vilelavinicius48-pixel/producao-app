@@ -10,7 +10,11 @@ import {
   voltarParadaAction,
 } from "../actions";
 import { Cronometro } from "@/components/Cronometro";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import type { MotivoParada, Operador, StatusOP } from "@/types/database";
+
+const INPUT_GRANDE =
+  "w-full rounded-xl border border-slate-300 px-4 py-4 text-lg focus:border-brand-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
 
 interface Props {
   opId: string;
@@ -33,18 +37,13 @@ function SeletorOperador({ operadores }: { operadores: Operador[] }) {
       {operadores.length === 0 ? (
         <p className="text-sm text-red-600">Nenhum operador cadastrado. Peça a um gestor para cadastrar.</p>
       ) : (
-        <select
+        <SearchableSelect
           name="operador_id"
           required
-          className="w-full rounded-xl border border-slate-300 px-4 py-4 text-lg focus:border-brand-500 focus:outline-none"
-        >
-          <option value="">Selecione quem está operando...</option>
-          {operadores.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.matricula} — {o.nome}
-            </option>
-          ))}
-        </select>
+          placeholder="Digite a matrícula ou o nome…"
+          inputClassName={INPUT_GRANDE}
+          options={operadores.map((o) => ({ id: o.id, label: `${o.matricula} — ${o.nome}` }))}
+        />
       )}
     </div>
   );
@@ -209,18 +208,13 @@ export function ApontamentoAcoes({
           <SeletorOperador operadores={operadores} />
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Motivo da parada</label>
-            <select
+            <SearchableSelect
               name="motivo_id"
               required
-              className="w-full rounded-xl border border-slate-300 px-4 py-4 text-lg focus:border-brand-500 focus:outline-none"
-            >
-              <option value="">Selecione...</option>
-              {motivos.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.descricao}
-                </option>
-              ))}
-            </select>
+              placeholder="Digite pra buscar o motivo…"
+              inputClassName={INPUT_GRANDE}
+              options={motivos.map((m) => ({ id: m.id, label: m.descricao }))}
+            />
           </div>
           <div className="flex gap-3">
             <button

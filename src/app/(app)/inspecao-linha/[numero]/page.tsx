@@ -4,6 +4,7 @@ import { requireQualidade } from "@/lib/auth";
 import { STATUS_BADGE_CLASS, STATUS_LABEL } from "@/lib/op-status";
 import { inspecaoEmDia, minutosDesde } from "@/lib/inspecao-linha";
 import { salvarInspecaoLinha } from "../actions";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 const OPCOES_STATUS: { value: "ok" | "nao_ok" | "parada"; label: string; classe: string }[] = [
   { value: "ok", label: "OK", classe: "has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800" },
@@ -102,17 +103,11 @@ export default async function InspecaoLinhaPage({ params }: { params: Promise<{ 
           <label className="mb-1 block text-sm font-semibold text-slate-700">Situação geral da máquina</label>
           <SeletorStatus name="situacao_geral" defaultValue="ok" />
           <div className="mt-2 hidden group-has-[input:not([value=ok]):checked]/situacao:block">
-            <select
+            <SearchableSelect
               name="motivo_id"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="">Motivo...</option>
-              {(motivos ?? []).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.descricao}
-                </option>
-              ))}
-            </select>
+              placeholder="Motivo..."
+              options={(motivos ?? []).map((m) => ({ id: m.id, label: m.descricao }))}
+            />
           </div>
         </div>
 

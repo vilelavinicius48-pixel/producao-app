@@ -5,6 +5,7 @@ import Link from "next/link";
 import { diasEntre, formatData, formatQtd, SITUACAO_CLASS, SITUACAO_LABEL, type Situacao } from "@/lib/pcp/carteira";
 import { normalizarBusca } from "@/lib/pcp/material";
 import { STATUS_BADGE_CLASS, STATUS_LABEL } from "@/lib/op-status";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import type { StatusOP } from "@/types/database";
 
 export type LinhaCarteira = {
@@ -55,19 +56,14 @@ export function CarteiraTabela({ linhas, clientes, hoje }: { linhas: LinhaCartei
   return (
     <>
       <div className="mt-4 flex flex-wrap items-end gap-2">
-        <select
-          value={cliente}
-          onChange={(e) => setCliente(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          aria-label="Cliente"
-        >
-          <option value="">Todos os clientes</option>
-          {clientes.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className="w-56">
+          <SearchableSelect
+            value={cliente}
+            onChange={setCliente}
+            placeholder="Todos os clientes"
+            options={clientes.map((c) => ({ id: c, label: c }))}
+          />
+        </div>
         <select
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}

@@ -5,6 +5,7 @@ import { createOP } from "../actions";
 import { formatSegundos } from "@/lib/tempo";
 import { calcularConsumoOP, materialLabel, unidadeMaterial } from "@/lib/pcp/material";
 import { formatQtd } from "@/lib/pcp/carteira";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import type { FormatoMaterial, Maquina } from "@/types/database";
 
 export interface PecaComRelacoes {
@@ -43,20 +44,14 @@ export function OPForm({ pecas, maquinas }: { pecas: PecaComRelacoes[]; maquinas
     <form action={createOP} className="space-y-6">
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <label className="mb-1 block text-sm font-medium text-slate-700">Peça</label>
-        <select
+        <SearchableSelect
           name="peca_id"
           required
           value={pecaId}
-          onChange={(e) => setPecaId(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-        >
-          <option value="">Selecione...</option>
-          {pecas.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.codigo} — {p.descricao}
-            </option>
-          ))}
-        </select>
+          onChange={setPecaId}
+          placeholder="Digite o código ou a descrição…"
+          options={pecas.map((p) => ({ id: p.id, label: `${p.codigo} — ${p.descricao}` }))}
+        />
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -86,20 +81,14 @@ export function OPForm({ pecas, maquinas }: { pecas: PecaComRelacoes[]; maquinas
               Peça sem máquinas cadastradas — a máquina escolhida será gravada no cadastro da peça.
             </p>
           )}
-          <select
+          <SearchableSelect
             name="maquina_id"
             required
             value={maquinaId}
-            onChange={(e) => setMaquinaId(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          >
-            <option value="">Selecione...</option>
-            {maquinasCompativeis.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nome}
-              </option>
-            ))}
-          </select>
+            onChange={setMaquinaId}
+            placeholder="Selecione..."
+            options={maquinasCompativeis.map((m) => ({ id: m.id, label: m.nome }))}
+          />
           </>
         )}
       </div>

@@ -7,7 +7,11 @@ import {
   concluirEtapaSubloteAction,
   gerarOpSegundaOperacaoAction,
 } from "./actions";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import type { MotivoRefugo, Operador } from "@/types/database";
+
+const INPUT_BASE =
+  "w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-brand-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
 
 type EtapaAtiva = {
   subloteEtapaId: string;
@@ -27,18 +31,13 @@ interface Props {
 
 function SeletorOperador({ operadores }: { operadores: Operador[] }) {
   return (
-    <select
+    <SearchableSelect
       name="operador_id"
       required
-      className="w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-brand-500 focus:outline-none"
-    >
-      <option value="">Quem está fazendo...</option>
-      {operadores.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.matricula} — {o.nome}
-        </option>
-      ))}
-    </select>
+      placeholder="Quem está fazendo..."
+      inputClassName={INPUT_BASE}
+      options={operadores.map((o) => ({ id: o.id, label: `${o.matricula} — ${o.nome}` }))}
+    />
   );
 }
 
@@ -177,18 +176,13 @@ export function SubloteAcoes({ numero, quantidade, etapaAtiva, operadores, motiv
         </div>
       </div>
       {Number(refugo) > 0 && (
-        <select
+        <SearchableSelect
           name="motivo_refugo_id"
           required
-          className="w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-brand-500 focus:outline-none"
-        >
-          <option value="">Motivo do refugo...</option>
-          {motivos.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.descricao}
-            </option>
-          ))}
-        </select>
+          placeholder="Motivo do refugo..."
+          inputClassName={INPUT_BASE}
+          options={motivos.map((m) => ({ id: m.id, label: m.descricao }))}
+        />
       )}
       <div className="flex gap-2">
         <button

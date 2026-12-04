@@ -57,9 +57,10 @@ export function MaterialCombobox({
         if (!containerRef.current?.contains(e.relatedTarget as Node)) setAberto(false);
       }}
     >
-      <input type="hidden" name={name} value={valor} required={required} />
+      <input type="hidden" name={name} value={valor} />
       <input
         type="text"
+        required={required}
         value={aberto ? busca : (selecionado?.label ?? "")}
         onChange={(e) => {
           setBusca(e.target.value);

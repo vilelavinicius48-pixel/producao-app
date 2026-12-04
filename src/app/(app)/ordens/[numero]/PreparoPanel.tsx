@@ -11,6 +11,7 @@ import {
 } from "@/app/(app)/pcp/actions";
 import { PREPARO_CLASS, PREPARO_ITENS, PREPARO_LABEL, preparoCompleto, type CampoPreparo } from "@/lib/op-status";
 import { formatData, formatQtd } from "@/lib/pcp/carteira";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import type { OrdemProducao, StatusPreparo } from "@/types/database";
 
 const OPCOES: StatusPreparo[] = ["pendente", "aguardando", "ok", "na"];
@@ -199,13 +200,13 @@ export function PreparoPanel({
             <input type="hidden" name="op_id" value={op.id} />
             <label className="text-sm">
               <span className="mb-1 block font-medium text-slate-700">Máquina</span>
-              <select name="maquina_id" defaultValue={op.maquina_id} className="rounded-lg border border-slate-300 px-2 py-2 text-sm">
-                {maquinas.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.nome}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                name="maquina_id"
+                required
+                defaultValue={op.maquina_id}
+                placeholder="Selecione..."
+                options={maquinas.map((m) => ({ id: m.id, label: m.nome }))}
+              />
             </label>
             <button
               type="submit"

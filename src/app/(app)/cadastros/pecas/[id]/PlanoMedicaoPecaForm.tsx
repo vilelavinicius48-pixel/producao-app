@@ -9,6 +9,7 @@ import {
   removerCotaMedicao,
   removerDesenhoPeca,
 } from "../pos-maquina-actions";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 const TIPOS_SUGERIDOS = ["Comprimento", "Diâmetro", "Raio", "Ângulo", "Rosca", "Planicidade", "Teste funcional", "Outro"];
 
@@ -174,14 +175,12 @@ export function PlanoMedicaoPecaForm({
           <input type="hidden" name="peca_id" value={pecaId} />
           <label className="text-sm">
             <span className="mb-1 block font-medium text-slate-700">Copiar plano de medição de</span>
-            <select name="origem_peca_id" required className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              <option value="">Selecione a peça...</option>
-              {outrasPecas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.codigo} — {p.descricao}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              name="origem_peca_id"
+              required
+              placeholder="Digite o código ou a descrição…"
+              options={outrasPecas.map((p) => ({ id: p.id, label: `${p.codigo} — ${p.descricao}` }))}
+            />
           </label>
           <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Copiar (substitui o plano atual)
