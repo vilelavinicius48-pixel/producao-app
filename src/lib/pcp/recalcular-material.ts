@@ -17,7 +17,7 @@ export async function recalcularMaterial(supabase: Supabase): Promise<void> {
   const { data: ops } = await supabase
     .from("ordens_producao")
     .select(
-      "id, maquina_id, sequencia, material_id, material_folhas_necessarias, material_metros_necessarios, material_status, previsao_material, pedido_itens(data_entrega)"
+      "id, maquina_id, sequencia, material_id, material_folhas_necessarias, material_metros_necessarios, material_status, previsao_material, op_pedido_itens(pedido_itens(data_entrega))"
     )
     .in("status", ["planejada", "aberta"])
     .eq("material_status_manual", false)
@@ -43,7 +43,12 @@ export async function recalcularMaterial(supabase: Supabase): Promise<void> {
   const entradas: OPParaStatusMaterial[] = [];
   const semCalculo: string[] = []; // OPs cujo cadastro não permite calcular necessidade -> ficam pendentes
   for (const op of ops) {
-    const pedidoItem = op.pedido_itens as unknown as { data_entrega: string } | null;
+    const vinculos = op.op_pedido_itens as unknown as { pedido_itens: { data_entrega: string } | null }[];
+    // Entrega mais cedo entre os pedidos vinculados (uma OP pode cobrir vários).
+    const dataEntrega = vinculos
+      .map((v) => v.pedido_itens?.data_entrega)
+      .filter((d): d is string => Boolean(d))
+      .sort()[0] ?? null;
     const formato = op.material_id ? formatoPorMaterial.get(op.material_id) : undefined;
     const necessidade = formato && ehFormatoBarra(formato) ? op.material_metros_necessarios : op.material_folhas_necessarias;
     if (!formato || necessidade === null || necessidade === undefined) {
@@ -56,7 +61,7 @@ export async function recalcularMaterial(supabase: Supabase): Promise<void> {
       sequencia: op.sequencia,
       material_id: op.material_id as string,
       necessidade: Number(necessidade),
-      dataEntrega: pedidoItem?.data_entrega ?? null,
+      dataEntrega,
     });
   }
 

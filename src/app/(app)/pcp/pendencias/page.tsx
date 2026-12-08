@@ -12,6 +12,10 @@ type OPPend = OPQuadro & {
   pecas: (OPQuadro["pecas"] & { peca_materiais: { material: string; quantidade_por_unidade: number; unidade_medida: string }[] }) | null;
 };
 
+type OPPendBruto = Omit<OPPend, "pedidos"> & {
+  op_pedido_itens: { pedido_itens: { cliente: string; data_entrega: string; numero_pedido: string } | null }[];
+};
+
 export default async function PendenciasPage() {
   const supabase = await createClient();
   const hoje = hojeISO();
@@ -19,15 +23,18 @@ export default async function PendenciasPage() {
   const { data } = await supabase
     .from("ordens_producao")
     .select(
-      "id, numero, status, maquina_id, sequencia, quantidade_planejada, created_at, peca_id, material_status, ferramenta_status, dispositivo_status, programa_status, previsao_material, maquinas(nome), pecas(codigo, descricao, tempo_padrao_segundos, peca_materiais(material, quantidade_por_unidade, unidade_medida)), pedido_itens(cliente, data_entrega, numero_pedido)"
+      "id, numero, status, maquina_id, sequencia, quantidade_planejada, created_at, peca_id, material_status, ferramenta_status, dispositivo_status, programa_status, previsao_material, maquinas(nome), pecas(codigo, descricao, tempo_padrao_segundos, peca_materiais(material, quantidade_por_unidade, unidade_medida)), op_pedido_itens(pedido_itens(cliente, data_entrega, numero_pedido))"
     )
     .eq("status", "planejada")
     .order("created_at")
-    .overrideTypes<OPPend[], { merge: false }>();
-  const ops = data ?? [];
+    .overrideTypes<OPPendBruto[], { merge: false }>();
+  const ops: OPPend[] = (data ?? []).map((o) => ({
+    ...o,
+    pedidos: o.op_pedido_itens.map((v) => v.pedido_itens).filter((p): p is NonNullable<typeof p> => Boolean(p)),
+  }));
 
-  // Prioridade: entrega mais próxima primeiro.
-  const entrega = (o: OPPend) => o.pedido_itens?.data_entrega ?? "9999-12-31";
+  // Prioridade: entrega mais próxima primeiro (a mais cedo entre os pedidos vinculados).
+  const entrega = (o: OPPend) => o.pedidos.reduce((min, p) => (p.data_entrega < min ? p.data_entrega : min), "9999-12-31");
   ops.sort((a, b) => entrega(a).localeCompare(entrega(b)));
 
   // Peças da carteira aberta com cadastro incompleto.
@@ -88,7 +95,8 @@ export default async function PendenciasPage() {
               <ul className="divide-y divide-slate-100">
                 {g.ops.map((o) => {
                   const estado = o[g.campo as CampoPreparo];
-                  const atrasado = o.pedido_itens && o.pedido_itens.data_entrega < hoje;
+                  const pedidoUrgente = [...o.pedidos].sort((a, b) => a.data_entrega.localeCompare(b.data_entrega))[0] ?? null;
+                  const atrasado = pedidoUrgente && pedidoUrgente.data_entrega < hoje;
                   return (
                     <li key={o.id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
                       <div className="min-w-0">
@@ -99,9 +107,10 @@ export default async function PendenciasPage() {
                           {o.pecas?.codigo} — {formatQtdPecas(Number(o.quantidade_planejada))} pç
                         </span>
                         <p className="text-xs text-slate-500">
-                          {o.pedido_itens && (
+                          {pedidoUrgente && (
                             <span className={atrasado ? "font-semibold text-red-700" : ""}>
-                              Entrega {formatData(o.pedido_itens.data_entrega)} ·{" "}
+                              Entrega {formatData(pedidoUrgente.data_entrega)}
+                              {o.pedidos.length > 1 && ` (+${o.pedidos.length - 1})`} ·{" "}
                             </span>
                           )}
                           {PREPARO_LABEL[estado]}

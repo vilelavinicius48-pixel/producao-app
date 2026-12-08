@@ -7,6 +7,10 @@ import type { StatusOP } from "@/types/database";
 
 const ATIVOS: StatusOP[] = ["setup", "em_producao", "parada"];
 
+type OPQuadroBruto = Omit<OPQuadro, "pedidos"> & {
+  op_pedido_itens: { pedido_itens: { cliente: string; data_entrega: string; numero_pedido: string } | null }[];
+};
+
 export default async function ProgramacaoPage() {
   const supabase = await createClient();
   const hoje = hojeISO();
@@ -16,14 +20,17 @@ export default async function ProgramacaoPage() {
     supabase
       .from("ordens_producao")
       .select(
-        "id, numero, status, maquina_id, sequencia, quantidade_planejada, created_at, material_status, ferramenta_status, dispositivo_status, programa_status, previsao_material, pecas(codigo, descricao, tempo_padrao_segundos, pecas_maquinas(maquina_id, tempo_padrao_segundos)), pedido_itens(cliente, data_entrega, numero_pedido)"
+        "id, numero, status, maquina_id, sequencia, quantidade_planejada, created_at, material_status, ferramenta_status, dispositivo_status, programa_status, previsao_material, pecas(codigo, descricao, tempo_padrao_segundos, pecas_maquinas(maquina_id, tempo_padrao_segundos)), op_pedido_itens(pedido_itens(cliente, data_entrega, numero_pedido))"
       )
       .in("status", ["planejada", "aberta", ...ATIVOS])
       .order("sequencia", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: true })
-      .overrideTypes<OPQuadro[], { merge: false }>(),
+      .overrideTypes<OPQuadroBruto[], { merge: false }>(),
   ]);
-  const ops = opsData ?? [];
+  const ops: OPQuadro[] = (opsData ?? []).map((o) => ({
+    ...o,
+    pedidos: o.op_pedido_itens.map((v) => v.pedido_itens).filter((p): p is NonNullable<typeof p> => Boolean(p)),
+  }));
 
   const { data: progresso } =
     ops.length > 0
@@ -46,8 +53,16 @@ export default async function ProgramacaoPage() {
             {totalFila} OPs na fila · {liberadas} liberadas · a primeira da fila de cada máquina é a próxima a entrar
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-600">
-          <span className="font-semibold">Preparo:</span> M material · F ferramenta · D dispositivo · P programa
+        <div className="flex items-center gap-3">
+          <Link
+            href="/pcp/nova-op"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+          >
+            + Nova OP
+          </Link>
+          <div className="text-xs text-slate-600">
+            <span className="font-semibold">Preparo:</span> M material · F ferramenta · D dispositivo · P programa
+          </div>
         </div>
       </div>
 

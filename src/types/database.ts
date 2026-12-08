@@ -256,6 +256,13 @@ export type PedidoItem = {
   updated_at: string;
 };
 
+export type OpPedidoItem = {
+  id: string;
+  op_id: string;
+  pedido_item_id: string;
+  created_at: string;
+};
+
 export type ImportacaoPedidos = {
   id: string;
   arquivo: string | null;
@@ -606,6 +613,27 @@ export type Database = {
             columns: ["peca_id"];
             isOneToOne: false;
             referencedRelation: "pecas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      op_pedido_itens: {
+        Row: OpPedidoItem;
+        Insert: Partial<OpPedidoItem> & Pick<OpPedidoItem, "op_id" | "pedido_item_id">;
+        Update: Partial<OpPedidoItem>;
+        Relationships: [
+          {
+            foreignKeyName: "op_pedido_itens_op_id_fkey";
+            columns: ["op_id"];
+            isOneToOne: false;
+            referencedRelation: "ordens_producao";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "op_pedido_itens_pedido_item_id_fkey";
+            columns: ["pedido_item_id"];
+            isOneToOne: false;
+            referencedRelation: "pedido_itens";
             referencedColumns: ["id"];
           },
         ];

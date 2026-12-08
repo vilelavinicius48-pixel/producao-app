@@ -156,11 +156,11 @@ export async function importarPedidos(
   const comOP = new Set<string>();
   for (const bloco of emBlocos(paraEncerrar.map((e) => e.id))) {
     const { data } = await supabase
-      .from("ordens_producao")
-      .select("pedido_item_id")
+      .from("op_pedido_itens")
+      .select("pedido_item_id, ordens_producao!inner(status)")
       .in("pedido_item_id", bloco)
-      .neq("status", "concluida");
-    (data ?? []).forEach((o) => o.pedido_item_id && comOP.add(o.pedido_item_id));
+      .neq("ordens_producao.status", "concluida");
+    (data ?? []).forEach((v) => comOP.add(v.pedido_item_id));
   }
 
   // Peças: liga cada código ao cadastro; cria as que não existem (cadastro pendente).
@@ -254,53 +254,35 @@ export async function importarPedidos(
 }
 
 // ---------------------------------------------------------------------------
-// OPs a partir da carteira
+// Nova OP (gestor escolhe a peça e marca 0, 1 ou vários pedidos em aberto
+// daquela peça pra vincular — uma OP pode cobrir vários pedidos da mesma peça)
 // ---------------------------------------------------------------------------
 
-export async function criarOPDoPedido(formData: FormData) {
+export async function criarOPManual(formData: FormData) {
   const gestor = await requireGestor();
-  const itemId = String(formData.get("pedido_item_id") ?? "");
+  const pecaId = String(formData.get("peca_id") ?? "");
   const maquinaId = String(formData.get("maquina_id") ?? "");
   const quantidade = Number(formData.get("quantidade"));
-  const voltar = String(formData.get("voltar") ?? "/pcp/carteira");
+  const pedidoItemIds = formData.getAll("pedido_item_ids").map(String).filter(Boolean);
 
-  if (!itemId || !maquinaId || !quantidade || quantidade <= 0) {
-    throw new Error("Escolha a máquina e uma quantidade válida");
+  if (!pecaId || !maquinaId || !quantidade || quantidade <= 0) {
+    throw new Error("Escolha a peça, a máquina e uma quantidade válida");
   }
   if (!Number.isInteger(quantidade)) {
     throw new Error("A quantidade da OP é em peças inteiras (sem vírgula)");
   }
 
   const supabase = await createClient();
-  const { data: item, error } = await supabase
-    .from("pedido_itens")
-    .select("id, peca_id, codigo_produto, descricao")
-    .eq("id", itemId)
-    .single();
-  if (error || !item) throw new Error("Item do pedido não encontrado");
-
-  let pecaId = item.peca_id;
-  if (!pecaId) {
-    const { data: peca, error: errPeca } = await supabase
-      .from("pecas")
-      .upsert({ codigo: item.codigo_produto, descricao: item.descricao }, { onConflict: "codigo" })
-      .select("id")
-      .single();
-    if (errPeca || !peca) throw new Error(errPeca?.message ?? "Falha ao criar a peça");
-    pecaId = peca.id;
-    await supabase.from("pedido_itens").update({ peca_id: pecaId }).eq("id", itemId);
-  }
-
-  await criarOPPlanejada(supabase, {
+  const numero = await criarOPPlanejada(supabase, {
     pecaId,
     maquinaId,
     quantidade,
     criadoPor: gestor.id,
-    pedidoItemId: itemId,
+    pedidoItemIds,
   });
 
   revalidarPCP();
-  redirect(voltar.startsWith("/") ? voltar : "/pcp/carteira");
+  redirect(`/ordens/${numero}`);
 }
 
 // ---------------------------------------------------------------------------

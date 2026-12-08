@@ -21,12 +21,12 @@ const OUTROS_ITENS = PREPARO_ITENS.filter((i) => i.campo !== "material_status");
 export function PreparoPanel({
   op,
   maquinas,
-  pedido,
+  pedidos,
   materialInfo,
 }: {
   op: OrdemProducao;
   maquinas: { id: string; codigo: string; nome: string }[];
-  pedido: { cliente: string; numero_pedido: string; data_entrega: string; quantidade: number } | null;
+  pedidos: { cliente: string; numero_pedido: string; data_entrega: string; quantidade: number }[];
   materialInfo: { label: string; unidade: "m" | "folhas"; necessidade: number | null; barras: number | null } | null;
 }) {
   const editavel = op.status === "planejada" || (op.status === "aberta" && !op.setup_concluido_em);
@@ -44,11 +44,15 @@ export function PreparoPanel({
     <div className="mt-6 rounded-xl border border-amber-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900">Preparação (PCP)</h2>
-        {pedido && (
-          <p className="text-xs text-slate-600">
-            Pedido {pedido.numero_pedido} · {pedido.cliente} · {formatQtd(Number(pedido.quantidade))} pç · entrega{" "}
-            {formatData(pedido.data_entrega)}
-          </p>
+        {pedidos.length > 0 && (
+          <div className="text-xs text-slate-600">
+            {pedidos.map((p) => (
+              <p key={p.numero_pedido}>
+                Pedido {p.numero_pedido} · {p.cliente} · {formatQtd(Number(p.quantidade))} pç · entrega{" "}
+                {formatData(p.data_entrega)}
+              </p>
+            ))}
+          </div>
         )}
       </div>
 

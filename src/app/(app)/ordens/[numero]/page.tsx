@@ -50,17 +50,18 @@ export default async function OPDetalhePage({
       }
     : null;
 
-  const [operador, { data: maquinasAtivas }, { data: pedido }] = await Promise.all([
+  const [operador, { data: maquinasAtivas }, { data: vinculos }] = await Promise.all([
     getOperadorAtual(),
     supabase.from("maquinas").select("id, codigo, nome").eq("ativo", true).order("codigo"),
-    op.pedido_item_id
-      ? supabase
-          .from("pedido_itens")
-          .select("cliente, numero_pedido, data_entrega, quantidade")
-          .eq("id", op.pedido_item_id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+    supabase
+      .from("op_pedido_itens")
+      .select("pedido_itens(cliente, numero_pedido, data_entrega, quantidade)")
+      .eq("op_id", op.id),
   ]);
+  const pedidos = (vinculos ?? [])
+    .map((v) => v.pedido_itens as unknown as { cliente: string; numero_pedido: string; data_entrega: string; quantidade: number } | null)
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .sort((a, b) => a.data_entrega.localeCompare(b.data_entrega));
 
   const { data: materiais } = await supabase
     .from("peca_materiais")
@@ -127,7 +128,7 @@ export default async function OPDetalhePage({
       </div>
 
       {operador?.perfil === "gestor" && (
-        <PreparoPanel op={op} maquinas={maquinasAtivas ?? []} pedido={pedido} materialInfo={materialInfo} />
+        <PreparoPanel op={op} maquinas={maquinasAtivas ?? []} pedidos={pedidos} materialInfo={materialInfo} />
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">

@@ -31,7 +31,7 @@ export type OPQuadro = {
         pecas_maquinas?: { maquina_id: string; tempo_padrao_segundos: number | null }[];
       }
     | null;
-  pedido_itens: { cliente: string; data_entrega: string; numero_pedido: string } | null;
+  pedidos: { cliente: string; data_entrega: string; numero_pedido: string }[];
 };
 
 export function OPCard({
@@ -51,7 +51,8 @@ export function OPCard({
   primeiro?: boolean;
   ultimo?: boolean;
 }) {
-  const atrasado = op.pedido_itens && op.pedido_itens.data_entrega < hoje;
+  const pedidoMaisUrgente = [...op.pedidos].sort((a, b) => a.data_entrega.localeCompare(b.data_entrega))[0] ?? null;
+  const atrasado = pedidoMaisUrgente && pedidoMaisUrgente.data_entrega < hoje;
   const naoPronta = destaque === "proxima" && op.status === "planejada";
 
   return (
@@ -82,12 +83,17 @@ export function OPCard({
           {produzido > 0 ? `${formatQtdPecas(produzido)} / ` : ""}
           {formatQtdPecas(Number(op.quantidade_planejada))} pç
         </span>
-        {op.pedido_itens && (
+        {pedidoMaisUrgente && (
           <span className={atrasado ? "font-semibold text-red-700" : ""}>
-            Entrega {formatData(op.pedido_itens.data_entrega)}
+            Entrega {formatData(pedidoMaisUrgente.data_entrega)}
           </span>
         )}
-        {op.pedido_itens && <span className="truncate">{op.pedido_itens.cliente.split(" ")[0]}</span>}
+        {pedidoMaisUrgente && (
+          <span className="truncate">
+            {pedidoMaisUrgente.cliente.split(" ")[0]}
+            {op.pedidos.length > 1 && ` +${op.pedidos.length - 1}`}
+          </span>
+        )}
       </div>
 
       {(op.status === "planejada" || op.status === "aberta") && (

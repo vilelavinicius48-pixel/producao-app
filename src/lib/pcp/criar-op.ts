@@ -71,7 +71,7 @@ export async function criarOPPlanejada(
     maquinaId: string;
     quantidade: number;
     criadoPor: string;
-    pedidoItemId?: string | null;
+    pedidoItemIds?: string[];
     opOrigemId?: string | null;
     roteiroEtapaOrigemId?: string | null;
   }
@@ -81,7 +81,7 @@ export async function criarOPPlanejada(
     maquinaId,
     quantidade,
     criadoPor,
-    pedidoItemId = null,
+    pedidoItemIds = [],
     opOrigemId = null,
     roteiroEtapaOrigemId = null,
   } = args;
@@ -135,16 +135,23 @@ export async function criarOPPlanejada(
       tempo_estimado_segundos: tempoPadrao !== null ? tempoPadrao * quantidade : null,
       criado_por: criadoPor,
       status: "planejada",
-      pedido_item_id: pedidoItemId,
       sequencia: (ultima?.sequencia ?? 0) + 1,
       op_origem_id: opOrigemId,
       roteiro_etapa_origem_id: roteiroEtapaOrigemId,
       ...material,
     })
-    .select("numero")
+    .select("id, numero")
     .single();
 
   if (error || !op) throw new Error(error?.message ?? "Falha ao criar OP");
+
+  if (pedidoItemIds.length > 0) {
+    const { error: errVinculo } = await supabase
+      .from("op_pedido_itens")
+      .insert(pedidoItemIds.map((pedidoItemId) => ({ op_id: op.id, pedido_item_id: pedidoItemId })));
+    if (errVinculo) throw new Error(errVinculo.message);
+  }
+
   if (material.material_id) await recalcularMaterial(supabase);
   return op.numero;
 }

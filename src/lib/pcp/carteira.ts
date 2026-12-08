@@ -56,7 +56,7 @@ export type ItemEntrada = {
 export type OPEntrada = {
   numero: number;
   status: StatusOP;
-  pedido_item_id: string | null;
+  pedido_item_ids: string[];
   quantidade_planejada: number;
 };
 
@@ -70,7 +70,11 @@ export type CalculoItem = {
 
 /**
  * Para cada item aberto: quanto já tem OP, quanto o estoque cobre (por ordem de entrega) e quanto falta programar.
- * O estoque de cada peça é consumido primeiro pelos itens com entrega mais cedo.
+ *
+ * Uma mesma OP pode estar vinculada a vários pedidos (quando o gestor junta pedidos da mesma peça
+ * numa única OP): a quantidade dessa OP é rateada entre os pedidos vinculados, começando pelo de
+ * entrega mais cedo — o mesmo princípio já usado abaixo para o estoque. Isso é só para o cálculo da
+ * carteira; a OP em si continua com uma única quantidade gravada.
  */
 export function calcularCarteira(
   itens: ItemEntrada[],
@@ -79,26 +83,39 @@ export function calcularCarteira(
 ): Map<string, CalculoItem> {
   const opsPorItem = new Map<string, OPEntrada[]>();
   for (const op of ops) {
-    if (!op.pedido_item_id) continue;
-    const lista = opsPorItem.get(op.pedido_item_id) ?? [];
-    lista.push(op);
-    opsPorItem.set(op.pedido_item_id, lista);
+    for (const itemId of op.pedido_item_ids) {
+      const lista = opsPorItem.get(itemId) ?? [];
+      lista.push(op);
+      opsPorItem.set(itemId, lista);
+    }
   }
 
-  const restante = new Map(saldoEstoque);
+  const opRestante = new Map(ops.map((o) => [o.numero, Number(o.quantidade_planejada)]));
+  const restanteEstoque = new Map(saldoEstoque);
   const ordenados = [...itens].sort((a, b) => a.data_entrega.localeCompare(b.data_entrega));
   const resultado = new Map<string, CalculoItem>();
 
   for (const item of ordenados) {
-    const opsItem = opsPorItem.get(item.id) ?? [];
-    const qtdEmOP = opsItem.reduce((s, o) => s + Number(o.quantidade_planejada), 0);
-    const necessidade = Math.max(Number(item.quantidade) - qtdEmOP, 0);
+    const opsItem = (opsPorItem.get(item.id) ?? []).slice().sort((a, b) => a.numero - b.numero);
+
+    let qtdEmOP = 0;
+    let necessidade = Number(item.quantidade);
+    for (const op of opsItem) {
+      if (necessidade <= 0) break;
+      const disponivelOP = opRestante.get(op.numero) ?? 0;
+      const usar = Math.min(disponivelOP, necessidade);
+      if (usar > 0) {
+        qtdEmOP += usar;
+        necessidade -= usar;
+        opRestante.set(op.numero, disponivelOP - usar);
+      }
+    }
 
     let cobertoEstoque = 0;
     if (item.peca_id && necessidade > 0) {
-      const disponivel = Math.max(restante.get(item.peca_id) ?? 0, 0);
+      const disponivel = Math.max(restanteEstoque.get(item.peca_id) ?? 0, 0);
       cobertoEstoque = Math.min(disponivel, necessidade);
-      restante.set(item.peca_id, disponivel - cobertoEstoque);
+      restanteEstoque.set(item.peca_id, disponivel - cobertoEstoque);
     }
     const falta = necessidade - cobertoEstoque;
 

@@ -29,14 +29,18 @@ export default async function OPCelularPage({ params }: { params: Promise<{ nume
 
   const { data: op } = await supabase
     .from("ordens_producao")
-    .select("*, pecas(codigo, descricao), maquinas(nome), pedido_itens(cliente, data_entrega)")
+    .select("*, pecas(codigo, descricao), maquinas(nome), op_pedido_itens(pedido_itens(cliente, data_entrega))")
     .eq("numero", Number(numero))
     .single();
   if (!op) notFound();
 
   const peca = op.pecas as unknown as { codigo: string; descricao: string } | null;
   const maquina = op.maquinas as unknown as { nome: string } | null;
-  const pedido = op.pedido_itens as unknown as { cliente: string; data_entrega: string } | null;
+  const vinculos = op.op_pedido_itens as unknown as { pedido_itens: { cliente: string; data_entrega: string } | null }[];
+  const pedidos = vinculos
+    .map((v) => v.pedido_itens)
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .sort((a, b) => a.data_entrega.localeCompare(b.data_entrega));
 
   const [{ data: sublotes }, { data: operadores }, { data: motivos }] = await Promise.all([
     supabase
@@ -96,10 +100,13 @@ export default async function OPCelularPage({ params }: { params: Promise<{ nume
         </p>
         <p className="mt-1 text-sm text-slate-500">
           Máquina {maquina?.nome} · {formatQtdPecas(Number(op.quantidade_planejada))} pç
-          {pedido && (
+          {pedidos.length > 0 && (
             <>
               {" "}
-              · {pedido.cliente} · entrega {formatData(pedido.data_entrega)}
+              ·{" "}
+              {pedidos
+                .map((p) => `${p.cliente} · entrega ${formatData(p.data_entrega)}`)
+                .join(" + ")}
             </>
           )}
         </p>

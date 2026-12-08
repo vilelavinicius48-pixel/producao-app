@@ -20,6 +20,14 @@ type ItemLinha = {
 
 type OPLinha = OPEntrada & { maquinas: { nome: string } | null };
 
+type OPLinhaBruta = {
+  numero: number;
+  status: OPLinha["status"];
+  quantidade_planejada: number;
+  maquinas: { nome: string } | null;
+  op_pedido_itens: { pedido_item_id: string }[];
+};
+
 export default async function CarteiraPage() {
   const supabase = await createClient();
   const hoje = hojeISO();
@@ -37,26 +45,34 @@ export default async function CarteiraPage() {
         .range(de, ate)
         .overrideTypes<ItemLinha[], { merge: false }>()
     ),
-    buscarTodos<OPLinha>((de, ate) =>
+    buscarTodos<OPLinhaBruta>((de, ate) =>
       supabase
         .from("ordens_producao")
-        .select("numero, status, pedido_item_id, quantidade_planejada, maquinas(nome)")
-        .not("pedido_item_id", "is", null)
+        .select("numero, status, quantidade_planejada, maquinas(nome), op_pedido_itens!inner(pedido_item_id)")
         .order("numero")
         .range(de, ate)
-        .overrideTypes<OPLinha[], { merge: false }>()
+        .overrideTypes<OPLinhaBruta[], { merge: false }>()
     ),
     supabase.from("estoque_pecas").select("peca_id, saldo"),
   ]);
 
+  const opsLinha: OPLinha[] = ops.map((o) => ({
+    numero: o.numero,
+    status: o.status,
+    quantidade_planejada: Number(o.quantidade_planejada),
+    maquinas: o.maquinas,
+    pedido_item_ids: o.op_pedido_itens.map((v) => v.pedido_item_id),
+  }));
+
   const saldo = new Map((estoque ?? []).map((e) => [e.peca_id, Number(e.saldo)]));
-  const calculo = calcularCarteira(itens, ops, saldo);
+  const calculo = calcularCarteira(itens, opsLinha, saldo);
   const opsPorItem = new Map<string, OPLinha[]>();
-  for (const o of ops) {
-    if (!o.pedido_item_id) continue;
-    const lista = opsPorItem.get(o.pedido_item_id) ?? [];
-    lista.push(o);
-    opsPorItem.set(o.pedido_item_id, lista);
+  for (const o of opsLinha) {
+    for (const itemId of o.pedido_item_ids) {
+      const lista = opsPorItem.get(itemId) ?? [];
+      lista.push(o);
+      opsPorItem.set(itemId, lista);
+    }
   }
 
   const clientes = [...new Set(itens.map((i) => i.cliente))].sort();
@@ -107,12 +123,20 @@ export default async function CarteiraPage() {
             {itens.length} itens em aberto · {atrasados} com entrega vencida
           </p>
         </div>
-        <Link
-          href="/pcp/importar"
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Importar pedidos
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/pcp/nova-op"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+          >
+            + Nova OP
+          </Link>
+          <Link
+            href="/pcp/importar"
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Importar pedidos
+          </Link>
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">

@@ -35,7 +35,9 @@ export default async function FichaOPPage({ params }: { params: Promise<{ numero
 
   const { data: op } = await supabase
     .from("ordens_producao")
-    .select("*, pecas(id, codigo, descricao, desenho_path, desenho_content_type), maquinas(nome), pedido_itens(cliente, data_entrega)")
+    .select(
+      "*, pecas(id, codigo, descricao, desenho_path, desenho_content_type), maquinas(nome), op_pedido_itens(pedido_itens(cliente, data_entrega))"
+    )
     .eq("numero", Number(numero))
     .single();
   if (!op) notFound();
@@ -48,7 +50,13 @@ export default async function FichaOPPage({ params }: { params: Promise<{ numero
     desenho_content_type: string | null;
   };
   const maquina = op.maquinas as unknown as { nome: string } | null;
-  const pedido = op.pedido_itens as unknown as { cliente: string; data_entrega: string } | null;
+  const vinculos = op.op_pedido_itens as unknown as { pedido_itens: { cliente: string; data_entrega: string } | null }[];
+  const pedidos = vinculos
+    .map((v) => v.pedido_itens)
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .sort((a, b) => a.data_entrega.localeCompare(b.data_entrega));
+  const clientes = [...new Set(pedidos.map((p) => p.cliente))].join(", ");
+  const entregaMaisUrgente = pedidos[0]?.data_entrega ?? null;
 
   const [{ data: roteiro }, { data: cotas }] = await Promise.all([
     supabase
@@ -108,9 +116,11 @@ export default async function FichaOPPage({ params }: { params: Promise<{ numero
             </tr>
             <tr>
               <td className="border border-slate-400 bg-slate-50 px-2 py-1.5 font-semibold">Cliente</td>
-              <td className="border border-slate-400 px-2 py-1.5">{pedido?.cliente ?? "-"}</td>
+              <td className="border border-slate-400 px-2 py-1.5">{clientes || "-"}</td>
               <td className="border border-slate-400 bg-slate-50 px-2 py-1.5 font-semibold">Entrega</td>
-              <td className="border border-slate-400 px-2 py-1.5">{pedido ? formatData(pedido.data_entrega) : "-"}</td>
+              <td className="border border-slate-400 px-2 py-1.5">
+                {entregaMaisUrgente ? formatData(entregaMaisUrgente) : "-"}
+              </td>
             </tr>
             <tr>
               <td className="border border-slate-400 bg-slate-50 px-2 py-1.5 font-semibold">Quantidade</td>

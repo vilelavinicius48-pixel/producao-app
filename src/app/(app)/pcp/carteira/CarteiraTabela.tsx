@@ -97,7 +97,6 @@ export function CarteiraTabela({ linhas, clientes, hoje }: { linhas: LinhaCartei
               <th className="px-3 py-2 text-right">Em OP</th>
               <th className="px-3 py-2 text-right">Falta</th>
               <th className="px-3 py-2">Situação</th>
-              <th className="px-3 py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -164,22 +163,12 @@ export function CarteiraTabela({ linhas, clientes, hoje }: { linhas: LinhaCartei
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right">
-                    {it.falta > 0 && (
-                      <Link
-                        href={`/pcp/nova-op?item=${it.id}`}
-                        className="whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
-                      >
-                        Gerar OP
-                      </Link>
-                    )}
-                  </td>
                 </tr>
               );
             })}
             {visiveis.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={9} className="px-4 py-8 text-center text-slate-500">
                   {linhas.length === 0 ? (
                     <>
                       Carteira vazia.{" "}
